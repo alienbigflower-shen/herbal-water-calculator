@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <title>煎煮水藥日服量計算</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: #f5f5f5;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+    }
+
+    .container {
+      background: #ffffff;
+      margin: 24px;
+      padding: 24px 20px;
+      max-width: 480px;
+      width: 100%;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.06);
+    }
+
+    h1 {
+      font-size: 20px;
+      margin: 0 0 4px;
+      text-align: center;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: #777;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 14px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      -moz-appearance: textfield;
+    }
+
+    input[type="number"]:focus {
+      border-color: #409eff;
+      box-shadow: 0 0 0 3px rgba(64, 158, 255, 0.2);
+    }
+
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: #999;
+      margin-top: -4px;
+      margin-bottom: 10px;
+    }
+
+    button {
+      width: 100%;
+      padding: 10px;
+      border-radius: 999px;
+      border: none;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      background: linear-gradient(135deg, #409eff, #36cfc9);
+      color: #fff;
+      box-shadow: 0 8px 16px rgba(64, 158, 255, 0.35);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, opacity 0.1s.ease;
+    }
+
+    button:hover {
+      opacity: 0.95;
+      box-shadow: 0 10px 22px rgba(64, 158, 255, 0.45);
+    }
+
+    button:active {
+      transform: translateY(1px);
+      box-shadow: 0 6px 12px rgba(64, 158, 255, 0.3);
+    }
+
+    .result {
+      margin-top: 18px;
+      padding: 12px 12px 10px;
+      background: #f8fafc;
+      border-radius: 10px;
+      border: 1px solid #e5e7eb;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .result-title {
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .result-main {
+      font-size: 15px;
+    }
+
+    .bottom-text {
+      margin-top: 16px;
+      font-size: 13px;
+      color: #444;
+      line-height: 1.6;
+      border-top: 1px dashed #e0e0e0;
+      padding-top: 10px;
+    }
+
+    .error {
+      margin-top: 8px;
+      color: #e00000;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>水藥日服量計算</h1>
+    <div class="subtitle">依照「煎好總包數」與「回診天數」平均分配</div>
+
+    <form id="calcForm">
+      <div class="field">
+        <label for="totalPacks">煎煮好的水藥總包數</label>
+        <input id="totalPacks" type="number" min="1" step="1" required placeholder="例如：6、12" />
+      </div>
+
+      <div class="field">
+        <label for="days">回診天數（m 天）</label>
+        <input id="days" type="number" min="1" step="1" required placeholder="例如：7、14" />
+        <div class="hint">請輸入煎煮總包數與回診天數，系統會自動計算每日服用包數。</div>
+      </div>
+
+      <button type="submit">計算每天喝幾包</button>
+      <div id="error" class="error" style="display:none;"></div>
+    </form>
+
+    <div id="result" class="result" style="display:none;">
+      <div class="result-title">計算結果</div>
+      <div class="result-main" id="resultMain"></div>
+    </div>
+
+    <div class="bottom-text">
+      平均分配置回診前服用完畢即可，忘記服用可以補服。
+    </div>
+  </div>
+
+  <script>
+    document.getElementById("calcForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      var totalPacks = parseInt(document.getElementById("totalPacks").value, 10);
+      var days = parseInt(document.getElementById("days").value, 10);
+      var errorEl = document.getElementById("error");
+      var resultEl = document.getElementById("result");
+      var resultMainEl = document.getElementById("resultMain");
+
+      errorEl.style.display = "none";
+      resultEl.style.display = "none";
+
+      if (isNaN(totalPacks) || isNaN(days) || totalPacks <= 0 || days <= 0) {
+        errorEl.textContent = "請輸入大於 0 的整數。";
+        errorEl.style.display = "block";
+        return;
+      }
+
+      // 每天服用 總包數 ÷ 回診天數，四捨五入取整數（計算方式不顯示在畫面上）
+      var perDay = Math.round(totalPacks / days);
+
+      if (perDay <= 0) {
+        errorEl.textContent =
+          "目前總包數相對回診天數過少，請斟酌調整「總包數」或「回診天數」。";
+        errorEl.style.display = "block";
+        return;
+      }
+
+      resultMainEl.textContent = "建議每天服用「" + perDay + " 包（水藥）」";
+      resultEl.style.display = "block";
+    });
+  </script>
+</body>
+</html>
+
